@@ -1,0 +1,6 @@
+.env
+docs/*
+compose.build.yaml
+Dockerfile
+GLOSSARY.md
+.dockerignore
