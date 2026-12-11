@@ -23,11 +23,11 @@ services:
       # Optional host bind mount for api-anything (config, learned sites, and sessions).
       # Create the host directory first (must be writable by UID/GID 1000) and uncomment below.
       # Override the host path with API_ANYTHING_HOST_DIR in .env (defaults to ${HOME}/.api-anything):
-      # - type: bind
-      #   source: ${API_ANYTHING_HOST_DIR:-${HOME}/.api-anything}
-      #   target: /data/.api-anything
-      #   bind:
-      #     create_host_path: false
+      - type: bind
+        source: ${API_ANYTHING_HOST_DIR:-${HOME}/.api-anything}
+        target: /data/.api-anything
+        bind:
+          create_host_path: false
 
 volumes:
   openbot-data:
