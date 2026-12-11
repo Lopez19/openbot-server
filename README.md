@@ -76,6 +76,7 @@ Las variables soportadas para el despliegue en [`compose.yaml`](compose.yaml) se
 | `CLINE_API_KEY` | — | Clave de API de Cline (opcional). |
 | `OPENBOT_AUTH_API_URL` | — | URL del servicio de autenticación de OpenBot self-hosted (opcional; debe configurarse junto con `OPENBOT_REMOTE_SIGNAL_URL`). |
 | `OPENBOT_REMOTE_SIGNAL_URL` | — | URL del servicio de señalización remota self-hosted (opcional; debe configurarse junto con `OPENBOT_AUTH_API_URL`). |
+| `API_ANYTHING_HOST_DIR` | `${HOME}/.api-anything` | Directorio del host montado en `/data/.api-anything` (`rw`) para compartir configuración y sesiones de `api-anything` (opcional; requiere descomentar el montaje en [`compose.yaml`](compose.yaml)). |
 
 > **Nota de seguridad**: los agentes ejecutados dentro del contenedor heredan sus variables de entorno. Por ello, las claves de proveedores y las URLs del servicio self-hosted vienen comentadas en [`compose.yaml`](compose.yaml); descomenta únicamente las variables que realmente necesites antes de definirlas en `.env` (archivo ignorado por Git en [`.gitignore`](.gitignore)).
 
@@ -105,6 +106,34 @@ docker compose down
 ```
 
 > **Advertencia**: ejecutar `docker compose down -v` elimina el volumen `openbot-data` y destruye de forma permanente todo el estado persistente de la **Instancia de Servidor**.
+
+### Volumen opcional para `api-anything`
+
+De forma opcional, puedes montar el directorio de configuración de `api-anything` del host en `/data/.api-anything` en modo lectura y escritura (`rw`) para compartir sitios aprendidos, entradas del catálogo y sesiones autenticadas (configuradas desde el host, por ejemplo, mediante `api-anything login <sitio>`). Así, los agentes dentro de la **Instancia de Servidor** pueden leer sesiones, guardar entradas del catálogo y aprender o reparar operaciones. El binario `api-anything` detecta `/data/.api-anything` automáticamente como `~/.api-anything` porque el usuario `openbot` del contenedor (`UID 1000`, `GID 1000`) tiene `HOME=/data`.
+
+1. **Crea primero el directorio en el host** antes de ejecutar `docker compose up -d`:
+
+   ```bash
+   mkdir -p ~/.api-anything
+   ```
+
+   En [`compose.yaml`](compose.yaml), el montaje usa `type: bind` con `create_host_path: false` para que Docker falle de forma limpia si la ruta no existe, evitando que cree automáticamente un directorio propiedad de `root:root`.
+
+2. **Verifica los permisos del directorio en el host**: asegúrate de que sea legible y escribible por `UID 1000` / `GID 1000` (el usuario `openbot` dentro del contenedor).
+
+3. **Configura la ruta en `.env` (opcional)**: si usas una ubicación distinta a `${HOME}/.api-anything`, define `API_ANYTHING_HOST_DIR` en `.env` con una **ruta absoluta** (no uses `~` en `.env` ni definas `API_ANYTHING_HOME`).
+
+4. **Habilita el montaje y verifica**: descomenta el bind mount correspondiente en [`compose.yaml`](compose.yaml) y ejecuta:
+
+   ```bash
+   docker compose config
+   docker compose up -d
+   docker compose exec openbot ls -la /data/.api-anything
+   ```
+
+> **Notas de seguridad y ciclo de vida**:
+> - El montaje en modo `rw` expone las sesiones autenticadas y cookies del directorio compartido a los agentes dentro de la **Instancia de Servidor**; comparte únicamente las sesiones destinadas a los agentes.
+> - Este bind mount externo del host es independiente del volumen nombrado `openbot-data` (**Espacio de Datos**), por lo que `docker compose down -v` no elimina los archivos almacenados en el host.
 
 ## Actualización de versión de OpenBot
 
